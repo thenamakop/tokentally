@@ -63,6 +63,22 @@ describe('aggregator', () => {
     expect(projectFromPath()).toBe('unknown');
   });
 
+  it('counts rows without a sessionId once per transcript, not once per message', () => {
+    const row = (uuid: string, sourcePath: string): TranscriptEntry => ({
+      uuid,
+      timestamp: '2026-06-01T06:00:00Z',
+      sourcePath,
+      message: { id: uuid, model: 'gemini-3-flash-preview', usage: { input_tokens: 1 } },
+    });
+    const rows = [
+      row('u1', 'C:\\t\\app\\s1.jsonl'),
+      row('u2', 'C:\\t\\app\\s1.jsonl'),
+      row('u3', '/t/app/s1/subagents/agent-a.jsonl'),
+      row('u4', '/t/app/s2.jsonl'),
+    ];
+    expect(totalsFor(aggregate(rows, pricing)).gatewaySessions).toBe(2);
+  });
+
   it('keeps gateway tokens while excluding gateway cost by default and separating synthetic', () => {
     const entries: TranscriptEntry[] = [
       {

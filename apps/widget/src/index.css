@@ -631,6 +631,15 @@ button {
 
 .sheet-foot.settings-foot {
   padding: 14px 20px;
+  gap: 16px;
+  white-space: nowrap;
+}
+
+/* a long path is cut short; its tooltip has all of it */
+.data-dir {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .toggle input[type="checkbox"] {

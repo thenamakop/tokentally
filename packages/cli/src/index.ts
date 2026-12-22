@@ -3,7 +3,7 @@ import { defaultDataDir, defaultTimeZone, defaultTranscriptRoot } from 'tokental
 import { type CommandContext, runCommand } from './commands.js';
 
 declare const __TOKENTALLY_VERSION__: string | undefined;
-const VERSION = typeof __TOKENTALLY_VERSION__ !== 'undefined' ? __TOKENTALLY_VERSION__ : '1.0.0';
+const VERSION = typeof __TOKENTALLY_VERSION__ !== 'undefined' ? __TOKENTALLY_VERSION__ : 'dev';
 
 function printHelp(): void {
   console.log(`tally v${VERSION} — Local-first usage tracker for Claude Code`);
@@ -12,7 +12,7 @@ function printHelp(): void {
   console.log('Commands:');
   console.log('  today                   Today usage & API-equivalent value');
   console.log('  week                    Current ISO week (Mon-Sun) breakdown');
-  console.log('  session --latest | <id> Single session breakdown');
+  console.log('  session [<id>]          Single session breakdown (default: latest)');
   console.log('  projects [--top N]      Top N projects by tokens (default: 5)');
   console.log('  statusline [--fixture]  Render one-line bar & save live.json');
   console.log('  doctor                  Paths, versions, limits age, gateway & pricing checks');

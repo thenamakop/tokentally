@@ -56,7 +56,25 @@ pub fn default_transcripts_dir() -> PathBuf {
         .join("projects")
 }
 
+/// The data folder as the settings page shows it, with `~` for the home folder.
+pub fn display_dir(dir: &Path) -> String {
+    match dirs::home_dir().and_then(|home| dir.strip_prefix(home).ok().map(Path::to_path_buf)) {
+        Some(rest) if rest.as_os_str().is_empty() => "~".to_string(),
+        Some(rest) => format!("~/{}", rest.display().to_string().replace('\\', "/")),
+        None => dir.display().to_string(),
+    }
+}
+
 impl Settings {
+    /// A threshold outside 1-100 would alert on every reading or never.
+    pub fn with_valid_thresholds(self) -> Self {
+        Self {
+            warn_threshold: self.warn_threshold.clamp(1.0, 100.0),
+            crit_threshold: self.crit_threshold.clamp(1.0, 100.0),
+            ..self
+        }
+    }
+
     /// Only dragging moves the pill, so a settings save keeps the current position over the caller's.
     pub fn with_pill_position_of(self, current: &Settings) -> Self {
         Self { pill_x: current.pill_x, pill_y: current.pill_y, ..self }
@@ -65,7 +83,7 @@ impl Settings {
     pub fn load_from(data_dir: &Path) -> Self {
         let path = data_dir.join("widget-settings.json");
         match fs::read_to_string(path) {
-            Ok(text) => serde_json::from_str(&text).unwrap_or_default(),
+            Ok(text) => serde_json::from_str::<Self>(&text).unwrap_or_default().with_valid_thresholds(),
             Err(_) => Self::default(),
         }
     }
@@ -108,5 +126,26 @@ mod tests {
         let saved = sent.with_pill_position_of(&current);
         assert_eq!((saved.pill_x, saved.pill_y), (Some(900), Some(40)));
         assert_eq!(saved.theme, "light");
+    }
+
+    #[test]
+    fn thresholds_outside_1_to_100_are_pulled_back_on_load() {
+        let tmp = std::env::temp_dir().join(format!("tt-settings-test-{}", std::process::id()));
+        let odd = Settings { warn_threshold: -5.0, crit_threshold: 400.0, ..Settings::default() };
+        odd.save_to(&tmp).unwrap();
+        let loaded = Settings::load_from(&tmp);
+        let _ = fs::remove_dir_all(&tmp);
+        assert_eq!((loaded.warn_threshold, loaded.crit_threshold), (1.0, 100.0));
+        let fine = Settings::default().with_valid_thresholds();
+        assert_eq!((fine.warn_threshold, fine.crit_threshold), (50.0, 80.0));
+    }
+
+    #[test]
+    fn data_folder_is_shown_with_a_tilde_only_inside_home() {
+        let home = dirs::home_dir().unwrap();
+        assert_eq!(display_dir(&home.join(".tokentally")), "~/.tokentally");
+        assert_eq!(display_dir(&home.join("data").join("tally")), "~/data/tally");
+        let outside = Path::new(if cfg!(windows) { r"Q:\tally" } else { "/srv/tally" });
+        assert_eq!(display_dir(outside), outside.display().to_string());
     }
 }

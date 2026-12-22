@@ -15,6 +15,10 @@ export const DEFAULT_MOCK_SETTINGS: Settings = {
   includeGatewayInCost: false,
 };
 
+export function getMockDataDir(): string {
+  return new URLSearchParams(window.location.search).get('dataDir') ?? '~/.tokentally';
+}
+
 export function getMockSettings(): Settings {
   const params = new URLSearchParams(window.location.search);
   const themeParam = params.get('theme');

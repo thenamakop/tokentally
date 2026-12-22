@@ -97,6 +97,17 @@ export function projectFromPath(
   return 'unknown';
 }
 
+/**
+ * The session a transcript file belongs to: Claude Code names the file after its session, and keeps
+ * subagents' files under `<session>/subagents/`.
+ */
+export function sessionFromPath(sourcePath?: string): string | undefined {
+  const parts = (sourcePath ?? '').split(/[\\/]/).filter(Boolean);
+  const sub = parts.lastIndexOf('subagents');
+  if (sub > 0) return parts[sub - 1];
+  return parts[parts.length - 1]?.replace(/\.jsonl$/i, '') || undefined;
+}
+
 export function emptyUsage(): Usage {
   return {
     inputTokens: 0,
@@ -226,7 +237,8 @@ export function aggregate(
     const week = day !== 'unknown' ? isoWeek(day) : 'unknown';
     const block = entry.timestamp ? fiveHourBlock(entry.timestamp, timeZone) : 'unknown';
     const project = projectFromPath(entry.sourcePath, entry.cwd, options.transcriptRoot);
-    const sessionId = entry.sessionId ?? entry.id ?? entry.uuid ?? 'unknown';
+    // never the row's own id: that would count one session once per message
+    const sessionId = entry.sessionId ?? sessionFromPath(entry.sourcePath) ?? 'unknown';
 
     result.push({
       sessionId,

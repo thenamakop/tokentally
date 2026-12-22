@@ -62,9 +62,8 @@ function writeVersion(file, version) {
   const content = fs.readFileSync(fullPath, 'utf8');
   let next = content;
   if (file.type === 'json') {
-    const obj = JSON.parse(content);
-    obj.version = version;
-    next = `${JSON.stringify(obj, null, 2)}\n`;
+    // only the top-level version line: rewriting the whole file would undo Biome's formatting
+    next = content.replace(/^( {2}"version": ")[^"]+(")/m, `$1${version}$2`);
   } else if (file.type === 'cargo-toml') {
     next = writeCargoTomlVersion(content, version);
   } else if (file.type === 'cargo-lock') {
@@ -79,7 +78,7 @@ function main() {
   const tagIdx = args.indexOf('--tag');
   const tagArg = tagIdx !== -1 ? args[tagIdx + 1] : null;
   const expectedTag = tagArg ? tagArg.replace(/^v/, '') : null;
-  const bumpArg = args.find((a, i) => !a.startsWith('--') && i !== tagIdx + 1);
+  const bumpArg = args.find((a, i) => !a.startsWith('--') && (tagIdx === -1 || i !== tagIdx + 1));
 
   if (checkOnly) {
     console.log('Checking version consistency...');

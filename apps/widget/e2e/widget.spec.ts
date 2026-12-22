@@ -95,16 +95,11 @@ test.describe('TokenTally Widget', () => {
     const pillWidth = async (windowWidth: number) => {
       await page.setViewportSize({ width: windowWidth, height: 48 });
       await page.goto('/?view=pill&mock=design&theme=dark');
-      // fonts.ready can resolve before the web fonts start loading, so wait for the width to settle
-      let last = -1;
-      for (;;) {
-        const now = await page
-          .getByTestId('pill')
-          .evaluate((el) => el.getBoundingClientRect().width);
-        if (now === last) return now;
-        last = now;
-        await page.waitForTimeout(200);
-      }
+      // load the web fonts outright: fonts.ready can resolve before they start loading
+      return page.getByTestId('pill').evaluate(async (el) => {
+        await Promise.all([...document.fonts].map((font) => font.load()));
+        return el.getBoundingClientRect().width;
+      });
     };
     const wide = await pillWidth(320);
     expect(wide).toBeLessThan(316);
@@ -209,6 +204,26 @@ test.describe('TokenTally Widget', () => {
     await expect.poll(calls).toBe('showPopover showPopover');
     await press(40);
     await expect.poll(calls).toBe('showPopover showPopover startPillDrag');
+  });
+
+  test('the settings page shows where the data really is, and a long path stays inside the footer', async ({
+    page,
+  }) => {
+    const dir = 'D:\\backups\\claude\\a-rather-long-folder-name\\tokentally-data-2026';
+    for (const [query, shown] of [
+      ['', '~/.tokentally'],
+      [`&dataDir=${encodeURIComponent(dir)}`, dir],
+    ]) {
+      await page.goto(`/?view=popover&mock=design${query}`);
+      await page.getByTestId('settings-btn').click();
+      const line = page.getByTestId('data-dir');
+      await expect(line).toHaveText(`data in ${shown}`);
+      await expect(line).toHaveAttribute('title', shown);
+      const foot = await page
+        .locator('.settings-foot')
+        .evaluate((el) => el.scrollWidth - el.clientWidth);
+      expect(foot).toBeLessThanOrEqual(0);
+    }
   });
 
   test('settings stay in sync between the popover and the pill', async ({ page, context }) => {

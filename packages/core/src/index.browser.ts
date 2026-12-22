@@ -13,6 +13,7 @@ export {
   isoWeek,
   fiveHourBlock,
   projectFromPath,
+  sessionFromPath,
   emptyUsage,
   emptyCost,
   emptyTime,

@@ -53,6 +53,7 @@ fn change_settings(
         let mut st = shared.0.lock().map_err(|e| e.to_string())?;
         let mut next = st.settings.clone();
         change(&mut next);
+        next = next.with_valid_thresholds();
         next.save_to(&st.data_dir)?;
         st.settings = next.clone();
         next
@@ -86,6 +87,13 @@ fn refresh_now(app: AppHandle, state: tauri::State<'_, AppState>) -> Result<stat
 fn get_settings(state: tauri::State<'_, AppState>) -> Result<settings::Settings, String> {
     let st = state.0.lock().map_err(|e| e.to_string())?;
     Ok(st.settings.clone())
+}
+
+/// Where the data lives, for the settings page; TOKENTALLY_DATA_DIR can move it.
+#[tauri::command]
+fn get_data_dir(state: tauri::State<'_, AppState>) -> Result<String, String> {
+    let st = state.0.lock().map_err(|e| e.to_string())?;
+    Ok(settings::display_dir(&st.data_dir))
 }
 
 #[tauri::command]
@@ -231,6 +239,7 @@ fn main() {
             get_snapshot,
             refresh_now,
             get_settings,
+            get_data_dir,
             update_settings,
             toggle_pill,
             show_popover,

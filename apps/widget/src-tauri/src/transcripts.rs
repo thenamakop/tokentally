@@ -362,6 +362,18 @@ fn project_from_paths(source: &Path, cwd: Option<&str>) -> String {
         .to_string()
 }
 
+/// The session a transcript file belongs to: Claude Code names the file after its session, and keeps
+/// subagents' files under `<session>/subagents/`. Same rule as sessionFromPath in tokentally-core.
+fn session_from_path(source: &Path) -> Option<String> {
+    let parts: Vec<&str> = source.iter().filter_map(|p| p.to_str()).collect();
+    if let Some(i) = parts.iter().rposition(|p| *p == "subagents") {
+        if i > 0 {
+            return Some(parts[i - 1].to_string());
+        }
+    }
+    source.file_stem().and_then(|s| s.to_str()).map(str::to_string)
+}
+
 fn dedupe_key(entry: &TranscriptEntry) -> Option<String> {
     let msg_id = entry
         .message
@@ -610,10 +622,10 @@ fn scan_transcripts_incremental(
                                 })
                                 .unwrap_or_else(|| ("unknown".to_string(), "unknown".to_string(), None));
 
+                            // never the row's own id: that would count one session once per message
                             let session_id = parsed
                                 .session_id
-                                .or(parsed.id)
-                                .or(parsed.uuid)
+                                .or_else(|| session_from_path(path))
                                 .unwrap_or_else(|| "unknown".to_string());
                             let project = project_from_paths(path, parsed.cwd.as_deref());
 
@@ -771,6 +783,27 @@ mod tests {
             );
         }
         println!("shared cases asserted: {}", shared.cases.len());
+    }
+
+    #[test]
+    fn rows_without_a_session_id_count_once_per_session() {
+        let tmp = std::env::temp_dir().join(format!("tt-gateway-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp);
+        let proj = tmp.join("projects").join("app");
+        fs::create_dir_all(proj.join("s1").join("subagents")).unwrap();
+        let row = |n: u32| {
+            format!(
+                r#"{{"uuid":"u{n}","timestamp":"2026-12-22T10:00:00Z","message":{{"id":"m{n}","model":"gemini-3-flash-preview","usage":{{"input_tokens":10,"output_tokens":1}}}}}}"#
+            ) + "\n"
+        };
+        fs::write(proj.join("s1.jsonl"), row(1) + &row(2) + &row(3)).unwrap();
+        fs::write(proj.join("s1").join("subagents").join("agent-a.jsonl"), row(4)).unwrap();
+        fs::write(proj.join("s2.jsonl"), row(5)).unwrap();
+
+        let mut scanner = ScannerState::default();
+        let snap = refresh_snapshot(&tmp, &tmp.join("projects"), &Settings::default(), &mut scanner, true);
+        let _ = fs::remove_dir_all(&tmp);
+        assert_eq!(snap.gateway_sessions, 2);
     }
 
     #[test]

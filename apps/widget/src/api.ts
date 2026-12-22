@@ -29,6 +29,14 @@ export async function getSettings(): Promise<Settings> {
   return invoke<Settings>('get_settings');
 }
 
+export async function getDataDir(): Promise<string> {
+  if (IS_MOCK) {
+    const { getMockDataDir } = await import('./mock');
+    return getMockDataDir();
+  }
+  return invoke<string>('get_data_dir');
+}
+
 export async function updateSettings(settings: Settings): Promise<void> {
   if (IS_MOCK) {
     const { saveMockSettings } = await import('./mock');

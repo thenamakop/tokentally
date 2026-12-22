@@ -251,21 +251,20 @@ export async function runCommand(
   }
 
   if (command === 'session') {
-    const useLatest = args.includes('--latest');
     const positionals = args.filter((a) => a !== '--latest');
     const unknown = args.find((a) => a.startsWith('-') && a !== '--latest');
     if (unknown) {
       console.error(`Unknown flag for session: ${unknown}`);
       return 2;
     }
-    if (!useLatest && positionals.length !== 1) {
-      console.error('Usage: tally session --latest | <session-id>');
+    if (positionals.length > 1) {
+      console.error('Usage: tally session [--latest | <session-id>]');
       return 2;
     }
 
     const scan = await scanWorkspace(ctx);
     let sessionId = positionals[0];
-    if (useLatest) {
+    if (!sessionId) {
       let latestTs = '';
       let latestSession = '';
       for (const e of scan.entries) {

@@ -10,7 +10,7 @@ import {
   toLocalDate,
 } from 'tokentally-core/browser';
 import { version } from '../package.json';
-import { fitPillWindow } from './api';
+import { fitPillWindow, getDataDir } from './api';
 import type { Settings, Totals, WidgetSnapshot } from './types';
 
 export type Tone = 'ok' | 'warn' | 'crit';
@@ -342,7 +342,7 @@ function NumberField({
   const [draft, setDraft] = useState(String(value));
   const commit = () => {
     const typed = Number(draft);
-    // settings.rs doesn't clamp, and a threshold outside 1-100 would alert on every reading or never
+    // settings.rs clamps too; doing it here shows the corrected number at once
     const next = draft === '' ? value : Math.min(100, Math.max(1, Math.round(typed)));
     setDraft(String(next));
     if (next !== value) onCommit(next);
@@ -409,6 +409,10 @@ export function SettingsPanel({
   onPatch: (patch: Partial<Settings>) => void;
   onDone: () => void;
 }) {
+  const [dataDir, setDataDir] = useState('');
+  useEffect(() => {
+    void getDataDir().then(setDataDir);
+  }, []);
   return (
     <>
       <header className="sheet-head settings-head">
@@ -486,7 +490,11 @@ export function SettingsPanel({
       </div>
       <footer className="sheet-foot settings-foot">
         <span>tokentally {version}</span>
-        <span>data in ~/.tokentally</span>
+        {dataDir ? (
+          <span className="data-dir" data-testid="data-dir" title={dataDir}>
+            data in {dataDir}
+          </span>
+        ) : null}
       </footer>
     </>
   );

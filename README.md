@@ -7,7 +7,7 @@
 **Local-first usage tracker for Claude Code** — plan limits, tokens, API-equivalent value, and agent time across a status line, an above-prompt band, a `tally` CLI, and a Tauri 2 tray widget for Windows and Linux (beta).
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
-![Version](https://img.shields.io/badge/version-1.0.0-green.svg)
+![Version](https://img.shields.io/npm/v/%40thenamakop%2Ftokentally?label=version&color=green)
 ![Node](https://img.shields.io/badge/node-%E2%89%A520-brightgreen.svg)
 ![Claude Code](https://img.shields.io/badge/Claude%20Code-%E2%89%A52.1.287-8A2BE2.svg)
 ![CLI and plugin platforms](https://img.shields.io/badge/CLI%20%26%20plugin-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)
@@ -183,7 +183,7 @@ Each symbol means one thing on the status line and the band.
 | --- | --- |
 | `tally today` | Local-day totals, per-model breakdown, API-equivalent value, agent time |
 | `tally week` | Current ISO 8601 week (Mon–Sun) with daily breakdown |
-| `tally session --latest \| <id>` | Single session breakdown (exact id or prefix match) |
+| `tally session [<id>]` | Single session breakdown: the latest session, or the one matching an exact id or prefix |
 | `tally projects [--top N]` | Top `N` projects ranked by tokens (default `5`) |
 | `tally statusline [--fixture <file>]` | One-line status bar + atomic `live.json` sensor |
 | `tally doctor` | Versions, paths, unreadable errors, `live.json` age, gateway/synthetic/unpriced models |
@@ -199,7 +199,7 @@ Global flags: `--json`, `--include-gateway`, `--transcripts <dir>`, `--data-dir 
 - **Tray icon**: the tally mark (three strokes and a slash), drawn at runtime; the slash turns amber or red when the higher of the two windows passes your thresholds. The tooltip has four lines: `tokentally`, `5h  49%  · resets in 3h08m`, `wk  46%  · resets mon 03:30`, `synced 12m ago`. Left-click toggles the popover; the right-click menu has `Open`, `Show pill`, `Refresh`, `Launch at login` and `Quit`.
 - **Popover (`380×720`, shorter on small screens)**: a tally meter per window (four groups of five, 5% a tick) with the percentage and a live countdown; a `today` / `this week` switch over a receipt of in, out, cache write, cache read and total tokens, the `≈ $` API-equivalent value and agent time; top 5 projects across all transcripts on disk; gateway session count. The header and footer stay put and the middle scrolls. The popover is clamped inside the screen's work area.
 - **Settings**: `alerts` (turn amber at, turn red at, notify me), `look` (system, dark or light theme; floating pill; start at login) and `value` (count gateway sessions).
-- **Floating pill (`320×48`)**: frameless, transparent, draggable, always-on-top capsule with a 10-tick meter and percentage for `5h` and `wk`, and a remembered position.
+- **Floating pill (up to `320×48`)**: frameless, transparent, draggable, always-on-top capsule with a 10-tick meter and percentage for `5h` and `wk`, and a remembered position.
 - **Data loop**: watches `~/.tokentally/` with 500 ms debounce plus a 5 s mtime fallback poll on Windows, and rescans transcripts incrementally every 60 s.
 - **Alerts**: native OS notifications when a window reaches your red threshold (default 80%), again at 95%, and when it resets. With the red threshold at 95% or more, only the 95% and reset alerts fire.
 
@@ -233,10 +233,10 @@ See [SECURITY.md](SECURITY.md) for the exact plugin capability disclosure taken 
 - **Requirements**: Node.js `20+`, Claude Code `2.1.287+` for mods (`2.1.323+` for stacked band rows).
 - **CLI, status line and plugin**: Windows, macOS and Linux. The automated tests run on all three; day-to-day use so far is on Windows 11.
 - **Desktop widget**: Windows 11, plus a Linux beta. There is no macOS build yet.
-- **Linux widget (beta, x86_64)**: needs glibc 2.39 or later (Ubuntu 24.04, Debian 13 or newer). Install the `.deb` with `sudo apt install ./TokenTally_1.0.0_amd64.deb`, or unpack the `.tar.gz` and see its `INSTALL.txt`. Linux trays report no left-click, so open the widget from the icon's menu with `Open`; there is no tooltip. GNOME needs the AppIndicator extension, which Ubuntu ships with. The widget runs through XWayland on Wayland.
+- **Linux widget (beta, x86_64)**: needs glibc 2.39 or later (Ubuntu 24.04, Debian 13 or newer). Install the `.deb` with `sudo apt install ./TokenTally_*_amd64.deb`, or unpack the `.tar.gz` and see its `INSTALL.txt`. Linux trays report no left-click, so open the widget from the icon's menu with `Open`; there is no tooltip. GNOME needs the AppIndicator extension, which Ubuntu ships with. The widget runs through XWayland on Wayland.
 - **Windows SmartScreen**: Unsigned installers trigger *"Windows protected your PC"*. Click **More info** → **Run anyway**.
 
-## Known limits in 1.0.0
+## Known limits
 
 - The widget total includes estimated values and treats unpriced models as $0. `tally doctor` lists both.
 - The band in Claude Code prices every request at global, standard rates.

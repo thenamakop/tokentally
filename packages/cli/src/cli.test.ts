@@ -47,7 +47,8 @@ describe('tally CLI', () => {
   it('prints version and help and rejects unknown flags with exit 2', async () => {
     const v = await runCli(['--version']);
     expect(v.code).toBe(0);
-    expect(v.stdout.trim()).toBe('1.0.0');
+    const pkg = await fs.readFile(path.join(repoRoot, 'packages/cli/package.json'), 'utf8');
+    expect(v.stdout.trim()).toBe(JSON.parse(pkg).version);
 
     const h = await runCli(['--help']);
     expect(h.code).toBe(0);
@@ -208,6 +209,18 @@ describe('tally CLI', () => {
     ]);
     expect(latest.code).toBe(0);
     expect(JSON.parse(latest.stdout).totals.usage.totalTokens).toBeGreaterThan(0);
+
+    // without an id or a flag it's the latest session too
+    const bare = await runCli([
+      'session',
+      '--json',
+      '--transcripts',
+      projectsDir,
+      '--data-dir',
+      dataDir,
+    ]);
+    expect(bare.code).toBe(0);
+    expect(bare.stdout).toBe(latest.stdout);
 
     const badTop = await runCli([
       'projects',

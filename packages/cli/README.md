@@ -14,7 +14,7 @@ Requires Node.js 20 or later.
 | --- | --- |
 | `tally today` | Today's usage and API-equivalent value |
 | `tally week` | Current ISO week (Mon-Sun) breakdown |
-| `tally session --latest` or `tally session <id>` | Single session breakdown |
+| `tally session [<id>]` | Single session breakdown (default: the latest session) |
 | `tally projects [--top N]` | Top N projects by tokens (default: 5) |
 | `tally statusline [--fixture]` | Render one-line bar and save `live.json` |
 | `tally doctor` | Paths, versions, limits age, gateway and pricing checks |

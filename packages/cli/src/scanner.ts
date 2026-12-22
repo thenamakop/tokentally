@@ -80,7 +80,8 @@ export async function scanWorkspace(ctx: ScanContext): Promise<ScanSummary> {
     ? { ...(await loadPricingWithHash(ctx.pricesPath)), path: ctx.pricesPath }
     : await loadDefaultPricing();
 
-  const effectiveHash = `${loaded.hash}:gw=${ctx.includeGateway ? 1 : 0}`;
+  // v2: rows without a sessionId take it from the file name; older indexes hold per-message ids
+  const effectiveHash = `${loaded.hash}:gw=${ctx.includeGateway ? 1 : 0}:v2`;
   const prevIndex = ctx.rescan ? null : await store.readIndex(effectiveHash, timeZone);
 
   const [{ files, errors: walkErrors }, turnsRes] = await Promise.all([
