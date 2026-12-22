@@ -33,11 +33,17 @@ jobs:
       - name: Build packages
         run: pnpm -r build
 
-      # npm refuses this once the current version is on npm, so bump the version first
+      # npm refuses a publish, even a dry run, once this version is on npm; then only check the package
       - name: Dry-run the npm publish
         run: |
           npm --version
-          npm publish ./packages/cli --dry-run --access public
+          version="$(node -p "require('./packages/cli/package.json').version")"
+          if [ "$(npm view "@thenamakop/tokentally@$version" version)" = "$version" ]; then
+            echo "::notice::$version is already on npm, so only the package contents were checked. Bump the version to dry-run a publish."
+            npm pack ./packages/cli --dry-run
+          else
+            npm publish ./packages/cli --dry-run --access public
+          fi
 
   installers:
     name: Build installers (${{ matrix.os }})
