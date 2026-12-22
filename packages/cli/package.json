@@ -1,6 +1,6 @@
 {
   "name": "@thenamakop/tokentally",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "description": "Local-first Claude Code usage tracker CLI (tally) and status line limits sensor — tokens, API-equivalent value, agent time, and rate limits.",
   "bin": {

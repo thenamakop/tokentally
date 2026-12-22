@@ -1,7 +1,7 @@
 {
   "$schema": "https://tauri.app/config-2.json",
   "productName": "TokenTally",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "identifier": "io.github.thenamakop.tokentally",
   "build": {
     "beforeDevCommand": "pnpm --filter widget dev",

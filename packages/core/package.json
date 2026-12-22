@@ -1,6 +1,6 @@
 {
   "name": "tokentally-core",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "description": "TokenTally core library: reads Claude Code transcripts and computes tokens, API-equivalent value and agent time.",
   "main": "dist/index.browser.js",

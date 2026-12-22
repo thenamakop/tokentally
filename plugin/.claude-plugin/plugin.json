@@ -1,6 +1,6 @@
 {
   "name": "tokentally",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Local-first usage tracker for Claude Code: AbovePrompt band, /tally command, threshold toasts and usage-summary skill.",
   "author": {
     "name": "Maulik Gupta"
