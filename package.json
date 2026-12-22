@@ -1,0 +1,32 @@
+{
+  "name": "tokentally-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thenamakop/tokentally.git"
+  },
+  "license": "MIT",
+  "scripts": {
+    "lint": "biome check .",
+    "typecheck": "pnpm -r typecheck",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "test:e2e": "pnpm --filter widget test:e2e",
+    "plugin:validate": "claude plugin validate ./plugin && claude plugin validate .",
+    "version:check": "node scripts/bump-version.mjs --check",
+    "version:bump": "node scripts/bump-version.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "@types/node": "^20.0.0",
+    "@vitest/coverage-v8": "2.1.9",
+    "esbuild": "^0.24.2",
+    "typescript": "^5.0.0",
+    "vitest": "2.1.9"
+  }
+}

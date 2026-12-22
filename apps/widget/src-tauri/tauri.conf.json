@@ -1,0 +1,61 @@
+{
+  "$schema": "https://tauri.app/config-2.json",
+  "productName": "TokenTally",
+  "version": "1.0.0",
+  "identifier": "io.github.thenamakop.tokentally",
+  "build": {
+    "beforeDevCommand": "pnpm --filter widget dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "pnpm --filter widget build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "popover",
+        "url": "index.html?view=popover",
+        "width": 380,
+        "height": 720,
+        "resizable": false,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false
+      },
+      {
+        "label": "pill",
+        "url": "index.html?view=pill",
+        "width": 320,
+        "height": 48,
+        "resizable": false,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: data:; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["msi", "nsis"],
+    "windows": {
+      "wix": {
+        "upgradeCode": "5457160f-eb8f-5ecd-8078-1801bf7247ed"
+      }
+    },
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}

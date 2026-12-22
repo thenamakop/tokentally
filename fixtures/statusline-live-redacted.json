@@ -1,0 +1,40 @@
+{
+  "session_id": "fixture-session-live",
+  "transcript_path": "C:/Users/example/.claude/projects/fixture/fixture-session-live.jsonl",
+  "cwd": "C:/Users/example/Documents/Projects/claude_usage_tracker",
+  "model": {
+    "id": "claude-sonnet-5-6",
+    "display_name": "Sonnet 5.6"
+  },
+  "cost": {
+    "total_cost_usd": 0.5645223000000001,
+    "total_duration_ms": 480266,
+    "total_api_duration_ms": 72287,
+    "total_lines_added": 0,
+    "total_lines_removed": 0
+  },
+  "context_window": {
+    "total_input_tokens": 114284,
+    "total_output_tokens": 1308,
+    "context_window_size": 1000000,
+    "current_usage": {
+      "input_tokens": 2,
+      "output_tokens": 1308,
+      "cache_creation_input_tokens": 6667,
+      "cache_read_input_tokens": 107615
+    },
+    "used_percentage": 29,
+    "remaining_percentage": 71
+  },
+  "exceeds_200k_tokens": false,
+  "rate_limits": {
+    "five_hour": {
+      "used_percentage": 22,
+      "resets_at": 1797931200
+    },
+    "seven_day": {
+      "used_percentage": 58,
+      "resets_at": 1798408800
+    }
+  }
+}

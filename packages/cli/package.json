@@ -1,0 +1,48 @@
+{
+  "name": "@thenamakop/tokentally",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Local-first Claude Code usage tracker CLI (tally) and status line limits sensor — tokens, API-equivalent value, agent time, and rate limits.",
+  "bin": {
+    "tally": "dist/index.js"
+  },
+  "main": "dist/index.js",
+  "files": ["dist"],
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node build.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "test": "vitest run"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thenamakop/tokentally.git",
+    "directory": "packages/cli"
+  },
+  "keywords": [
+    "claude-code",
+    "tokentally",
+    "tally",
+    "usage-tracker",
+    "token-counter",
+    "rate-limits",
+    "statusline",
+    "api-equivalent",
+    "cli"
+  ],
+  "homepage": "https://github.com/thenamakop/tokentally#readme",
+  "bugs": {
+    "url": "https://github.com/thenamakop/tokentally/issues"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "esbuild": "^0.24.2",
+    "tokentally-core": "workspace:*"
+  }
+}

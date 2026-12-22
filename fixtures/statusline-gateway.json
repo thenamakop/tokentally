@@ -1,0 +1,25 @@
+{
+  "session_id": "fixture-session-0002",
+  "transcript_path": "C:/Users/example/.claude/projects/fixture/fixture-session-0002.jsonl",
+  "cwd": "C:/Users/example/Documents/Projects/claude_usage_tracker",
+  "model": { "id": "gemini-3-flash-preview", "display_name": "Gemini Flash" },
+  "cost": {
+    "total_cost_usd": 0.0,
+    "total_duration_ms": 30000,
+    "total_api_duration_ms": 1500,
+    "total_lines_added": 50,
+    "total_lines_removed": 5
+  },
+  "context_window": {
+    "total_input_tokens": 10000,
+    "total_output_tokens": 800,
+    "used_percentage": 5,
+    "current_usage": {
+      "input_tokens": 6000,
+      "output_tokens": 800,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0
+    }
+  },
+  "exceeds_200k_tokens": false
+}

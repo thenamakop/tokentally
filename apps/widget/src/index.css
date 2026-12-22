@@ -1,0 +1,697 @@
+/* "tally sheet": warm ink and paper, one highlighter accent, monospace figures. */
+:root,
+[data-theme="dark"] {
+  --bg: #16140f;
+  --surface: #1f1c16;
+  --raised: #29251d;
+  --hairline: #3a3429;
+  --leader: #4a4337;
+  --text: #f2ede3;
+  --text-2: #bdb4a4;
+  --muted: #9a9182;
+  --accent: #d4f542;
+  --warn: #ffb238;
+  --crit: #ff6a4d;
+  --bar-off: #6b6354;
+  --warn-text: #ffb238;
+  --button: #d4f542;
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --bg: #f4f0e6;
+  --surface: #eae4d6;
+  --raised: #e0d8c6;
+  --hairline: #d6cdbb;
+  --leader: #c2b8a3;
+  --text: #16140f;
+  --text-2: #4a4337;
+  --muted: #6b6354;
+  --accent: #4d7c0f;
+  --warn: #b45309;
+  --crit: #b91c1c;
+  --bar-off: #a59c8a;
+  /* light #b45309 is 4.41:1 as text on paper; this shade is 4.70:1. ticks keep --warn */
+  --warn-text: #ad5008;
+  /* paper on #4d7c0f is 4.39:1, so the light button is ink */
+  --button: #16140f;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: light) {
+  [data-theme="system"] {
+    --bg: #f4f0e6;
+    --surface: #eae4d6;
+    --raised: #e0d8c6;
+    --hairline: #d6cdbb;
+    --leader: #c2b8a3;
+    --text: #16140f;
+    --text-2: #4a4337;
+    --muted: #6b6354;
+    --accent: #4d7c0f;
+    --warn: #b45309;
+    --crit: #b91c1c;
+    --bar-off: #a59c8a;
+    /* light #b45309 is 4.41:1 as text on paper; this shade is 4.70:1. ticks keep --warn */
+    --warn-text: #ad5008;
+    /* paper on #4d7c0f is 4.39:1, so the light button is ink */
+    --button: #16140f;
+    color-scheme: light;
+  }
+}
+
+html,
+body,
+#root {
+  background: transparent !important;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  user-select: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.mono {
+  font-family: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.label {
+  font-family: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* ---- popover / settings shell ---- */
+.sheet {
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  font-family: "Space Grotesk", "Segoe UI Variable", system-ui, sans-serif;
+}
+
+.sheet-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 10px 8px 18px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.wordmark {
+  margin: 0;
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+
+.chip {
+  font-family: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 11px;
+  color: var(--text-2);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+
+.chip[data-stale="true"] {
+  color: var(--warn-text);
+  border-color: var(--warn);
+}
+
+.icon-btns {
+  display: flex;
+  gap: 2px;
+}
+
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon-btn:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: 8px;
+}
+
+.sheet-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px 4px 20px;
+  border-top: 1px solid var(--raised);
+  font-family: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.text-btn {
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 12px;
+  border-radius: 10px;
+}
+
+.text-btn:hover {
+  background: var(--surface);
+}
+
+.error-line {
+  margin: 0 16px 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--crit);
+  font-family: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+/* ---- limits ---- */
+.limits {
+  padding: 6px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.limit {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.limit-meta {
+  display: flex;
+  justify-content: space-between;
+  font-family: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 11px;
+}
+
+.limit-reset {
+  color: var(--text-2);
+}
+
+.limit-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.big-pct {
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.big-pct small {
+  font-size: 20px;
+  color: var(--muted);
+}
+
+/* ---- tally meter ---- */
+.tally {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tally-group {
+  position: relative;
+  display: flex;
+  gap: 5px;
+  padding: 0 2px;
+}
+
+.tick {
+  display: block;
+  width: 3px;
+  height: 24px;
+  border-radius: 2px;
+  background: var(--hairline);
+}
+
+.slash {
+  position: absolute;
+  left: -3px;
+  top: 10px;
+  width: 38px;
+  height: 3px;
+  border-radius: 2px;
+  transform: rotate(-38deg);
+}
+
+.tally.small {
+  gap: 6px;
+}
+
+.tally.small .tally-group {
+  gap: 3px;
+  padding: 0;
+}
+
+.tally.small .tick {
+  width: 2px;
+  height: 14px;
+  border-radius: 1px;
+}
+
+.tally.small .slash {
+  left: -2px;
+  top: 6px;
+  width: 19px;
+  height: 2px;
+  border-radius: 1px;
+}
+
+.tally[data-tone="ok"] .tick[data-on="true"],
+.tally[data-tone="ok"] .slash {
+  background: var(--accent);
+}
+
+.tally[data-tone="warn"] .tick[data-on="true"],
+.tally[data-tone="warn"] .slash {
+  background: var(--warn);
+}
+
+.tally[data-tone="crit"] .tick[data-on="true"],
+.tally[data-tone="crit"] .slash {
+  background: var(--crit);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tick {
+    transition: background-color 180ms ease;
+  }
+}
+
+/* ---- segmented switch ---- */
+.segmented {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface);
+  border-radius: 12px;
+}
+
+.segmented button {
+  flex: 1;
+  height: 36px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-family: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 12px;
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--hairline);
+  color: var(--text);
+}
+
+.range {
+  margin: 0 16px 12px;
+}
+
+/* ---- receipt ---- */
+.receipt {
+  margin: 0 16px;
+  padding: 14px 18px 16px;
+  background: var(--surface);
+  border-radius: 12px;
+  font-family: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.receipt-stub {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 2px dashed var(--hairline);
+}
+
+.receipt-line {
+  display: flex;
+  align-items: baseline;
+}
+
+.receipt-line .k {
+  color: var(--text-2);
+}
+
+.leader {
+  flex: 1;
+  border-bottom: 1px dotted var(--leader);
+  margin: 0 8px;
+  transform: translateY(-3px);
+}
+
+.receipt-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-top: 7px;
+  border-top: 1px solid var(--hairline);
+  font-weight: 700;
+}
+
+.receipt-value {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
+.value {
+  font-family: "Space Grotesk", "Segoe UI Variable", system-ui, sans-serif;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.value .approx {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.agent {
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.footnote {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* ---- projects ---- */
+.projects {
+  padding: 16px 20px 8px;
+}
+
+.projects-head {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.project-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.project-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.project-name {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-v {
+  color: var(--text-2);
+}
+
+.bar {
+  height: 3px;
+  background: var(--raised);
+  border-radius: 2px;
+}
+
+.bar div {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--bar-off);
+}
+
+.project:first-child .bar div {
+  background: var(--accent);
+}
+
+.empty {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ---- settings ---- */
+.sheet-head.settings-head {
+  padding-left: 20px;
+}
+
+.settings-title {
+  margin: 0;
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.done-btn {
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--button);
+  color: var(--bg);
+  font-family: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.settings-body {
+  padding: 8px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings-group h2 {
+  margin: 0;
+  font-weight: 500;
+}
+
+.thresholds {
+  display: flex;
+  gap: 10px;
+}
+
+.field {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.field-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 12px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  color: var(--muted);
+}
+
+.field-box:focus-within {
+  border-color: var(--accent);
+}
+
+.field-box input {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: var(--text);
+  font-family: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 15px;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--raised);
+}
+
+.toggle.top {
+  align-items: flex-start;
+  padding: 10px 0;
+}
+
+.toggle.last {
+  border-bottom: 0;
+}
+
+.toggle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 15px;
+}
+
+.toggle-text small {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.sheet-foot.settings-foot {
+  padding: 14px 20px;
+}
+
+.toggle input[type="checkbox"] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+/* ---- pill ---- */
+.pill-wrap {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding: 2px;
+}
+
+.pill {
+  height: 44px;
+  /* sizes itself: the window follows the pill (fitPillWindow), not the other way round */
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px 0 12px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  cursor: pointer;
+  font-family: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* children ignore the pointer so presses land on the drag region itself */
+.pill > * {
+  pointer-events: none;
+}
+
+.pill-win {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pill-label {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.pill-pct {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.pill-pct[data-tone="warn"] {
+  color: var(--warn-text);
+}
+
+.pill-pct[data-tone="crit"] {
+  color: var(--crit);
+}

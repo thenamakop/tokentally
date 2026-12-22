@@ -1,0 +1,19 @@
+node_modules
+dist
+target
+.spike
+coverage
+.env
+.tokentally
+apps/widget/test-results
+apps/widget/playwright-report
+apps/widget/src-tauri/gen
+
+# Local config & docs (not tracked)
+CLAUDE.md
+BUILD_PROMPTS.md
+Claude usage tracker project proposal.md
+docs/progress.md
+docs/needs-maulik.md
+.claude/
+!.claude-plugin/

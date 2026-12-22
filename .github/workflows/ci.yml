@@ -1,0 +1,190 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  pull_request:
+    branches: [master]
+
+jobs:
+  checks:
+    name: Checks (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check version consistency
+        run: node scripts/bump-version.mjs --check
+
+      - name: Lint
+        run: pnpm lint
+
+      # typecheck reads tokentally-core's built types, so the build comes first
+      - name: Build all packages
+        run: pnpm -r build
+
+      - name: Typecheck
+        run: pnpm -r typecheck
+
+      - name: Verify plugin bundle is up to date
+        run: node plugin/build.js --check
+
+      - name: Unit tests (core, cli, plugin)
+        run: |
+          pnpm --filter tokentally-core test
+          pnpm --filter ./packages/cli test
+          pnpm --filter tokentally-plugin test
+
+      - name: Install Playwright Chromium
+        run: pnpm --filter widget exec playwright install --with-deps chromium
+
+      - name: Widget E2E tests
+        run: pnpm --filter widget test:e2e
+
+  rust-check:
+    name: Rust Tests (Windows)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: apps/widget/src-tauri
+
+      - name: Run Rust unit tests
+        run: cargo test --locked --manifest-path apps/widget/src-tauri/Cargo.toml
+
+  release-npm:
+    name: Publish CLI to npm
+    needs: [checks, rust-check]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify tag matches package versions
+        run: node scripts/bump-version.mjs --check --tag "${GITHUB_REF_NAME}"
+
+      - name: Build packages
+        run: pnpm -r build
+
+      - name: Publish tokentally with provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish ./packages/cli --provenance --access public
+
+  release-tauri:
+    name: Build Tauri (${{ matrix.label }})
+    needs: [checks, rust-check]
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            label: Windows
+            args: ''
+          - platform: macos-latest
+            label: macOS (beta)
+            args: ''
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: apps/widget/src-tauri
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify tag matches package versions
+        run: node scripts/bump-version.mjs --check --tag "${GITHUB_REF_NAME}"
+
+      - name: Build & attach installers to draft release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: apps/widget
+          tagName: ${{ github.ref_name }}
+          releaseName: TokenTally ${{ github.ref_name }}
+          releaseBody: See README.md for SmartScreen ("Run anyway") instructions for unsigned Windows installers. macOS build is unsigned beta.
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }}
+
+  checksums:
+    name: Upload SHA256 Checksums
+    needs: [release-tauri]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Generate and upload SHA256SUMS.txt
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          mkdir -p artifacts
+          gh release download "$TAG" --repo "$REPO" --dir artifacts --pattern '*.msi' --pattern '*.exe' --pattern '*.dmg'
+          (cd artifacts && sha256sum * > SHA256SUMS.txt)
+          gh release upload "$TAG" artifacts/SHA256SUMS.txt --repo "$REPO" --clobber

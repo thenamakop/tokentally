@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>TokenTally (16-32px)</title>
+  <rect width="1024" height="1024" rx="200" fill="#16140F"/>
+  <g stroke="#F2EDE3" stroke-width="128" stroke-linecap="round">
+    <line x1="300" y1="250" x2="300" y2="774"/>
+    <line x1="512" y1="250" x2="512" y2="774"/>
+    <line x1="724" y1="250" x2="724" y2="774"/>
+  </g>
+  <line x1="180" y1="700" x2="844" y2="340" stroke="#D4F542" stroke-width="136" stroke-linecap="round"/>
+</svg>

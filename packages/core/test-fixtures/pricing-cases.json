@@ -1,0 +1,430 @@
+{
+  "description": "Shared API-equivalent value cases. Read by packages/core/src/pricing-cases.test.ts and by pricing_parity_with_core in apps/widget/src-tauri/src/transcripts.rs. expectedValue is USD to 6 decimals.",
+  "cases": [
+    {
+      "name": "fable-5-2 exact, all five categories",
+      "model": "claude-fable-5-2",
+      "usage": {
+        "input_tokens": 1000000,
+        "output_tokens": 100000,
+        "cache_creation_input_tokens": 300000,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 100000,
+          "ephemeral_1h_input_tokens": 200000
+        },
+        "cache_read_input_tokens": 2000000
+      },
+      "includeGateway": false,
+      "expectedValue": 16.6,
+      "expectedTag": "exact"
+    },
+    {
+      "name": "dated haiku-4-5 id priced through the alias map",
+      "model": "claude-haiku-4-5-20251001",
+      "usage": {
+        "input_tokens": 1000000,
+        "output_tokens": 100000,
+        "cache_creation_input_tokens": 300000,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 100000,
+          "ephemeral_1h_input_tokens": 200000
+        },
+        "cache_read_input_tokens": 2000000
+      },
+      "includeGateway": false,
+      "expectedValue": 2.225,
+      "expectedTag": "exact"
+    },
+    {
+      "name": "dated id without an alias resolves by stripping the date",
+      "model": "claude-sonnet-4-6-20270101",
+      "usage": {
+        "input_tokens": 1000000,
+        "output_tokens": 100000,
+        "cache_creation_input_tokens": 300000,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 100000,
+          "ephemeral_1h_input_tokens": 200000
+        },
+        "cache_read_input_tokens": 2000000
+      },
+      "includeGateway": false,
+      "expectedValue": 6.675,
+      "expectedTag": "exact"
+    },
+    {
+      "name": "bracket tag is stripped before matching",
+      "model": "claude-sonnet-5-5[1m]",
+      "usage": {
+        "input_tokens": 1000000,
+        "output_tokens": 100000,
+        "cache_creation_input_tokens": 300000,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 100000,
+          "ephemeral_1h_input_tokens": 200000
+        },
+        "cache_read_input_tokens": 2000000
+      },
+      "includeGateway": false,
+      "expectedValue": 4.25,
+      "expectedTag": "exact"
+    },
+    {
+      "name": "opus-5-6 exact",
+      "model": "claude-opus-5-6",
+      "usage": {
+        "input_tokens": 1000000,
+        "output_tokens": 100000,
+        "cache_creation_input_tokens": 300000,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 100000,
+          "ephemeral_1h_input_tokens": 200000
+        },
+        "cache_read_input_tokens": 2000000
+      },
+      "includeGateway": false,
+      "expectedValue": 8.5,
+      "expectedTag": "exact"
+    },
+    {
+      "name": "sonnet-5-6 exact",
+      "model": "claude-sonnet-5-6",
+      "usage": {
+        "input_tokens": 1000000,
+        "output_tokens": 100000,
+        "cache_creation_input_tokens": 300000,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 100000,
+          "ephemeral_1h_input_tokens": 200000
+        },
+        "cache_read_input_tokens": 2000000
+      },
+      "includeGateway": false,
+      "expectedValue": 4.25,
+      "expectedTag": "exact"
+    },
+    {
+      "name": "unknown newer opus is estimated at opus-5-6 rates",
+      "model": "claude-opus-5-7",
+      "usage": {
+        "input_tokens": 1000000,
+        "output_tokens": 100000,
+        "cache_creation_input_tokens": 300000,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 100000,
+          "ephemeral_1h_input_tokens": 200000
+        },
+        "cache_read_input_tokens": 2000000
+      },
+      "includeGateway": false,
+      "expectedValue": 8.5,
+      "expectedTag": "estimated"
+    },
+    {
+      "name": "unknown newer fable is estimated at fable-5-2 rates",
+      "model": "claude-fable-5-3",
+      "usage": {
+        "input_tokens": 1000000,
+        "output_tokens": 100000,
+        "cache_creation_input_tokens": 300000,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 100000,
+          "ephemeral_1h_input_tokens": 200000
+        },
+        "cache_read_input_tokens": 2000000
+      },
+      "includeGateway": false,
+      "expectedValue": 16.6,
+      "expectedTag": "estimated"
+    },
+    {
+      "name": "unknown older opus never borrows a newer price",
+      "model": "claude-opus-4-9",
+      "usage": {
+        "input_tokens": 1000000,
+        "output_tokens": 100000,
+        "cache_creation_input_tokens": 300000,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 100000,
+          "ephemeral_1h_input_tokens": 200000
+        },
+        "cache_read_input_tokens": 2000000
+      },
+      "includeGateway": false,
+      "expectedValue": 0,
+      "expectedTag": "unpriced"
+    },
+    {
+      "name": "unknown family is unpriced",
+      "model": "claude-foo-1",
+      "usage": { "input_tokens": 1000000, "output_tokens": 100000 },
+      "includeGateway": false,
+      "expectedValue": 0,
+      "expectedTag": "unpriced"
+    },
+    {
+      "name": "opus-5-5 global geo",
+      "model": "claude-opus-5-5",
+      "usage": {
+        "input_tokens": 1000000,
+        "output_tokens": 100000,
+        "cache_creation_input_tokens": 300000,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 100000,
+          "ephemeral_1h_input_tokens": 200000
+        },
+        "cache_read_input_tokens": 2000000,
+        "inference_geo": "global"
+      },
+      "includeGateway": false,
+      "expectedValue": 8.5,
+      "expectedTag": "exact"
+    },
+    {
+      "name": "opus-5-5 US geo is exactly 1.1x on every category",
+      "model": "claude-opus-5-5",
+      "usage": {
+        "input_tokens": 1000000,
+        "output_tokens": 100000,
+        "cache_creation_input_tokens": 300000,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 100000,
+          "ephemeral_1h_input_tokens": 200000
+        },
+        "cache_read_input_tokens": 2000000,
+        "inference_geo": "us"
+      },
+      "includeGateway": false,
+      "expectedValue": 9.35,
+      "expectedTag": "exact"
+    },
+    {
+      "name": "opus-5-5 US geo on cache reads only is 1.1x, not 1.21x",
+      "model": "claude-opus-5-5",
+      "usage": { "cache_read_input_tokens": 10000000, "inference_geo": "us" },
+      "includeGateway": false,
+      "expectedValue": 2.2,
+      "expectedTag": "exact"
+    },
+    {
+      "name": "opus-5-5 US geo on 1h cache writes only is 1.1x, not 1.21x",
+      "model": "claude-opus-5-5",
+      "usage": {
+        "cache_creation_input_tokens": 1000000,
+        "cache_creation": { "ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 1000000 },
+        "inference_geo": "us"
+      },
+      "includeGateway": false,
+      "expectedValue": 8.8,
+      "expectedTag": "exact"
+    },
+    {
+      "name": "sonnet-4-6 US geo is 1.1x",
+      "model": "claude-sonnet-4-6",
+      "usage": {
+        "input_tokens": 1000000,
+        "output_tokens": 100000,
+        "cache_creation_input_tokens": 300000,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 100000,
+          "ephemeral_1h_input_tokens": 200000
+        },
+        "cache_read_input_tokens": 2000000,
+        "inference_geo": "us"
+      },
+      "includeGateway": false,
+      "expectedValue": 7.3425,
+      "expectedTag": "exact"
+    },
+    {
+      "name": "haiku-4-5 ignores US geo",
+      "model": "claude-haiku-4-5",
+      "usage": {
+        "input_tokens": 1000000,
+        "output_tokens": 100000,
+        "cache_creation_input_tokens": 300000,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 100000,
+          "ephemeral_1h_input_tokens": 200000
+        },
+        "cache_read_input_tokens": 2000000,
+        "inference_geo": "us"
+      },
+      "includeGateway": false,
+      "expectedValue": 2.225,
+      "expectedTag": "exact"
+    },
+    {
+      "name": "opus-4-5 ignores US geo",
+      "model": "claude-opus-4-5",
+      "usage": {
+        "input_tokens": 1000000,
+        "output_tokens": 100000,
+        "cache_creation_input_tokens": 300000,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 100000,
+          "ephemeral_1h_input_tokens": 200000
+        },
+        "cache_read_input_tokens": 2000000,
+        "inference_geo": "us"
+      },
+      "includeGateway": false,
+      "expectedValue": 11.125,
+      "expectedTag": "exact"
+    },
+    {
+      "name": "haiku-5-5 prompt of exactly 100,000 tokens stays on the low tier",
+      "model": "claude-haiku-5-5",
+      "usage": {
+        "input_tokens": 40000,
+        "output_tokens": 10000,
+        "cache_creation_input_tokens": 10000,
+        "cache_creation": { "ephemeral_5m_input_tokens": 10000, "ephemeral_1h_input_tokens": 0 },
+        "cache_read_input_tokens": 50000
+      },
+      "includeGateway": false,
+      "expectedValue": 0.01075,
+      "expectedTag": "exact"
+    },
+    {
+      "name": "haiku-5-5 prompt of 100,001 tokens (extra cache read) uses the high tier",
+      "model": "claude-haiku-5-5",
+      "usage": {
+        "input_tokens": 40000,
+        "output_tokens": 10000,
+        "cache_creation_input_tokens": 10000,
+        "cache_creation": { "ephemeral_5m_input_tokens": 10000, "ephemeral_1h_input_tokens": 0 },
+        "cache_read_input_tokens": 50001
+      },
+      "includeGateway": false,
+      "expectedValue": 0.05375,
+      "expectedTag": "exact"
+    },
+    {
+      "name": "haiku-5-5 high tier with US geo is 1.1x of the high-tier rates",
+      "model": "claude-haiku-5-5",
+      "usage": {
+        "input_tokens": 40000,
+        "output_tokens": 10000,
+        "cache_creation_input_tokens": 10000,
+        "cache_creation": { "ephemeral_5m_input_tokens": 10000, "ephemeral_1h_input_tokens": 0 },
+        "cache_read_input_tokens": 50001,
+        "inference_geo": "us"
+      },
+      "includeGateway": false,
+      "expectedValue": 0.059125,
+      "expectedTag": "exact"
+    },
+    {
+      "name": "opus-5-5 fast mode uses fast rates",
+      "model": "claude-opus-5-5",
+      "usage": {
+        "input_tokens": 1000000,
+        "output_tokens": 100000,
+        "cache_creation_input_tokens": 300000,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 100000,
+          "ephemeral_1h_input_tokens": 200000
+        },
+        "cache_read_input_tokens": 2000000,
+        "speed": "fast"
+      },
+      "includeGateway": false,
+      "expectedValue": 17,
+      "expectedTag": "exact"
+    },
+    {
+      "name": "fable-5-2 fast mode with US geo stacks both",
+      "model": "claude-fable-5-2",
+      "usage": {
+        "input_tokens": 1000000,
+        "output_tokens": 100000,
+        "cache_creation_input_tokens": 300000,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 100000,
+          "ephemeral_1h_input_tokens": 200000
+        },
+        "cache_read_input_tokens": 2000000,
+        "speed": "fast",
+        "inference_geo": "us"
+      },
+      "includeGateway": false,
+      "expectedValue": 36.52,
+      "expectedTag": "exact"
+    },
+    {
+      "name": "fast requested on a model without fast rates stays standard",
+      "model": "claude-sonnet-5-5",
+      "usage": {
+        "input_tokens": 1000000,
+        "output_tokens": 100000,
+        "cache_creation_input_tokens": 300000,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 100000,
+          "ephemeral_1h_input_tokens": 200000
+        },
+        "cache_read_input_tokens": 2000000,
+        "speed": "fast"
+      },
+      "includeGateway": false,
+      "expectedValue": 4.25,
+      "expectedTag": "exact"
+    },
+    {
+      "name": "gateway model is excluded from value",
+      "model": "gemini-3-flash-preview",
+      "usage": { "input_tokens": 1000000, "output_tokens": 100000 },
+      "includeGateway": false,
+      "expectedValue": 0,
+      "expectedTag": "gateway"
+    },
+    {
+      "name": "synthetic model has no value",
+      "model": "<synthetic>",
+      "usage": { "input_tokens": 1000000, "output_tokens": 100000 },
+      "includeGateway": true,
+      "expectedValue": 0,
+      "expectedTag": "synthetic"
+    },
+    {
+      "name": "gateway model with includeGateway and no price stays 0 and tagged gateway",
+      "model": "gemini-3-flash-preview",
+      "usage": { "input_tokens": 1000000, "output_tokens": 100000 },
+      "includeGateway": true,
+      "expectedValue": 0,
+      "expectedTag": "gateway"
+    },
+    {
+      "name": "Vertex @YYYYMMDD id resolves by stripping the date",
+      "model": "claude-haiku-4-5@20251001",
+      "usage": { "input_tokens": 1000000, "output_tokens": 100000 },
+      "includeGateway": false,
+      "expectedValue": 1.5,
+      "expectedTag": "exact"
+    },
+    {
+      "name": "uppercase id is matched case-insensitively",
+      "model": "claude-Opus-5-5",
+      "usage": { "input_tokens": 1000000, "output_tokens": 100000 },
+      "includeGateway": false,
+      "expectedValue": 6,
+      "expectedTag": "exact"
+    },
+    {
+      "name": "empty bracket tag is stripped",
+      "model": "claude-opus-5-5[]",
+      "usage": { "input_tokens": 1000000, "output_tokens": 100000 },
+      "includeGateway": false,
+      "expectedValue": 6,
+      "expectedTag": "exact"
+    },
+    {
+      "name": "nested bracket tag strips the same span in TS and Rust",
+      "model": "claude-opus-5-5[a[b]",
+      "usage": { "input_tokens": 1000000, "output_tokens": 100000 },
+      "includeGateway": false,
+      "expectedValue": 6,
+      "expectedTag": "exact"
+    }
+  ]
+}

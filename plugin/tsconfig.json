@@ -1,0 +1,11 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react",
+    "jsxFactory": "h",
+    "jsxFragmentFactory": "Fragment",
+    "noEmit": true,
+    "rootDir": "."
+  },
+  "include": ["hooks/**/*.ts", "hooks/**/*.tsx"]
+}

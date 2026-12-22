@@ -1,0 +1,35 @@
+{
+  "name": "tokentally-core",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "TokenTally core library: reads Claude Code transcripts and computes tokens, API-equivalent value and agent time.",
+  "main": "dist/index.browser.js",
+  "types": "dist/index.browser.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.browser.js",
+      "types": "./dist/index.browser.d.ts"
+    },
+    "./browser": {
+      "import": "./dist/index.browser.js",
+      "types": "./dist/index.browser.d.ts"
+    },
+    "./node": {
+      "import": "./dist/index.node.js",
+      "types": "./dist/index.node.d.ts"
+    }
+  },
+  "files": ["dist", "prices.json"],
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "test": "vitest run --coverage"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thenamakop/tokentally.git",
+    "directory": "packages/core"
+  },
+  "license": "MIT"
+}
