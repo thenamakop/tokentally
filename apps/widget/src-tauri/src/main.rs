@@ -166,6 +166,12 @@ fn quit_app(app: AppHandle) {
 }
 
 fn main() {
+    // Wayland lets no app place its own windows, so run through XWayland unless told otherwise
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("GDK_BACKEND").is_none() {
+        std::env::set_var("GDK_BACKEND", "x11,*");
+    }
+
     let data_dir = settings::default_data_dir();
     let transcripts_dir = settings::default_transcripts_dir();
     let loaded_settings = settings::Settings::load_from(&data_dir);

@@ -467,7 +467,7 @@ export function SettingsPanel({
               testId="pill-toggle"
             />
             <Toggle
-              title="start with windows"
+              title="start at login"
               checked={settings.launchAtLogin}
               onChange={(v) => onPatch({ launchAtLogin: v })}
             />

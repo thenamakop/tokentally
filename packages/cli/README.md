@@ -62,6 +62,6 @@ If your shell can't find `tally`, point `node` at the installed file instead: `n
 
 ## More
 
-The full project, including the Claude Code plugin and the Windows tray widget, is at [github.com/thenamakop/tokentally](https://github.com/thenamakop/tokentally#readme).
+The full project, including the Claude Code plugin and the desktop tray widget, is at [github.com/thenamakop/tokentally](https://github.com/thenamakop/tokentally#readme).
 
 The unscoped `tokentally` package on npm is an unrelated project. This tool is `@thenamakop/tokentally`.

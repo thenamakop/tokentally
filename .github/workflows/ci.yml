@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -124,7 +124,7 @@ jobs:
         if: steps.npm.outputs.published != 'true'
         run: npm publish ./packages/cli --provenance --access public
 
-  # One job creates the draft, so the build matrix can't race and create two.
+  # One job creates or reuses the draft; the build job then uploads into it by id.
   create-release:
     name: Create draft release
     needs: [checks, rust-check]
@@ -146,7 +146,7 @@ jobs:
         id: draft
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NOTES: See README.md for SmartScreen ("Run anyway") instructions for unsigned Windows installers. macOS build is unsigned beta.
+          NOTES: See README.md for SmartScreen ("Run anyway") instructions for the unsigned Windows installers. The Linux build is a beta.
         run: |
           found="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name == env.GITHUB_REF_NAME) | "\(.id) draft=\(.draft)"')"
           if [ -z "$found" ]; then
@@ -159,23 +159,17 @@ jobs:
           fi
           echo "release_id=$id" >> "$GITHUB_OUTPUT"
 
+  # no macOS: the widget has never been run there, and a macOS build needs signing
   release-tauri:
-    name: Build Tauri (${{ matrix.label }})
+    name: Build installers (${{ matrix.os }})
     needs: [create-release]
     permissions:
       contents: write
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - platform: windows-latest
-            label: Windows
-            args: ''
-          # tauri.conf.json lists only Windows bundle types
-          - platform: macos-latest
-            label: macOS (beta)
-            args: --bundles dmg
-    runs-on: ${{ matrix.platform }}
+        os: [windows-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -197,6 +191,12 @@ jobs:
         with:
           workspaces: apps/widget/src-tauri
 
+      - name: Install Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
@@ -207,7 +207,12 @@ jobs:
         with:
           projectPath: apps/widget
           releaseId: ${{ needs.create-release.outputs.release_id }}
-          args: ${{ matrix.args }}
+
+      - name: Attach the Linux tarball
+        if: runner.os == 'Linux'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "$GITHUB_REF_NAME" "$(bash scripts/pack-linux.sh)" --clobber
 
   checksums:
     name: Upload SHA256 Checksums
@@ -224,6 +229,6 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           mkdir -p artifacts
-          gh release download "$TAG" --repo "$REPO" --dir artifacts --pattern '*.msi' --pattern '*.exe' --pattern '*.dmg'
-          (cd artifacts && sha256sum -- *.msi *.exe *.dmg > SHA256SUMS.txt)
+          gh release download "$TAG" --repo "$REPO" --dir artifacts --pattern '*.msi' --pattern '*.exe' --pattern '*.deb' --pattern '*.tar.gz'
+          (cd artifacts && sha256sum -- *.msi *.exe *.deb *.tar.gz > SHA256SUMS.txt)
           gh release upload "$TAG" artifacts/SHA256SUMS.txt --repo "$REPO" --clobber

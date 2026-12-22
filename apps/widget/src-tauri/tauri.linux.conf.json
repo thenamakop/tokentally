@@ -1,0 +1,49 @@
+{
+  "$schema": "https://tauri.app/config-2.json",
+  "app": {
+    "windows": [
+      {
+        "label": "popover",
+        "url": "index.html?view=popover",
+        "width": 380,
+        "height": 720,
+        "resizable": true,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false,
+        "minWidth": 380,
+        "maxWidth": 380,
+        "minHeight": 480,
+        "maxHeight": 720
+      },
+      {
+        "label": "pill",
+        "url": "index.html?view=pill",
+        "width": 320,
+        "height": 48,
+        "resizable": true,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false,
+        "minWidth": 100,
+        "maxWidth": 320,
+        "minHeight": 48,
+        "maxHeight": 48
+      }
+    ]
+  },
+  "bundle": {
+    "targets": ["deb"],
+    "publisher": "Maulik Gupta",
+    "homepage": "https://github.com/thenamakop/tokentally",
+    "license": "MIT",
+    "category": "DeveloperTool",
+    "shortDescription": "Claude Code usage in your tray: plan limits, tokens and API-equivalent value."
+  }
+}

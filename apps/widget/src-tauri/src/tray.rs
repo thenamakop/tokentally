@@ -186,7 +186,8 @@ pub fn toggle_popover(app: &AppHandle) {
         return;
     }
     // the positioner anchors above the tray but never clamps: size to the tray's monitor, then clamp
-    let _ = win.move_window(Position::TrayCenter);
+    // it fails until the tray has reported its position, which on Linux is never
+    let anchored = win.move_window(Position::TrayCenter).is_ok();
     let monitor = win
         .current_monitor()
         .ok()
@@ -198,9 +199,15 @@ pub fn toggle_popover(app: &AppHandle) {
         let work_size = (wa.size.width, wa.size.height);
         let (height, _, _) = popover_fit(work_pos, work_size, m.scale_factor(), (0, 0));
         let _ = win.set_size(LogicalSize::new(POPOVER_WIDTH, height));
-        let _ = win.move_window(Position::TrayCenter);
-        if let Ok(pos) = win.outer_position() {
-            let (_, x, y) = popover_fit(work_pos, work_size, m.scale_factor(), (pos.x, pos.y));
+        let proposed = if anchored {
+            let _ = win.move_window(Position::TrayCenter);
+            win.outer_position().ok().map(|p| (p.x, p.y))
+        } else {
+            // the tray's usual corner: bottom right on Windows, top right elsewhere; popover_fit clamps it
+            Some((i32::MAX, if cfg!(windows) { i32::MAX } else { work_pos.1 }))
+        };
+        if let Some(proposed) = proposed {
+            let (_, x, y) = popover_fit(work_pos, work_size, m.scale_factor(), proposed);
             let _ = win.set_position(PhysicalPosition::new(x, y));
         }
     }
@@ -229,13 +236,15 @@ pub fn setup_tray(
     on_refresh: impl Fn(&AppHandle) + Send + Sync + 'static,
     on_toggle_autostart: impl Fn(&AppHandle) + Send + Sync + 'static,
 ) -> tauri::Result<()> {
+    // Linux trays report no clicks (AppIndicator), so there this item is the only way in
+    let open = MenuItem::with_id(app, "open", "Open", true, None::<&str>)?;
     let show_pill = CheckMenuItem::with_id(app, "show_pill", "Show pill", true, show_pill_checked, None::<&str>)?;
     let refresh = MenuItem::with_id(app, "refresh", "Refresh", true, None::<&str>)?;
     let launch = CheckMenuItem::with_id(app, "launch", "Launch at login", true, launch_checked, None::<&str>)?;
     let sep = PredefinedMenuItem::separator(app)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
 
-    let menu = Menu::with_items(app, &[&show_pill, &refresh, &launch, &sep, &quit])?;
+    let menu = Menu::with_items(app, &[&open, &show_pill, &refresh, &launch, &sep, &quit])?;
     app.manage(TrayChecks { show_pill, launch });
     let icon = Image::new_owned(render_tray_rgba(None, None, 50.0, 80.0), 32, 32);
 
@@ -245,6 +254,9 @@ pub fn setup_tray(
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(move |app, event| match event.id.as_ref() {
+            "open" => {
+                toggle_popover(app);
+            }
             "show_pill" => {
                 on_toggle_pill(app);
             }
