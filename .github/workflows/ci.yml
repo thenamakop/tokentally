@@ -124,10 +124,44 @@ jobs:
         if: steps.npm.outputs.published != 'true'
         run: npm publish ./packages/cli --provenance --access public
 
-  release-tauri:
-    name: Build Tauri (${{ matrix.label }})
+  # One job creates the draft, so the build matrix can't race and create two.
+  create-release:
+    name: Create draft release
     needs: [checks, rust-check]
     if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      release_id: ${{ steps.draft.outputs.release_id }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Verify tag matches package versions
+        run: node scripts/bump-version.mjs --check --tag "${GITHUB_REF_NAME}"
+
+      # a re-run reuses its draft, and never touches a published release
+      - name: Create or reuse the draft
+        id: draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NOTES: See README.md for SmartScreen ("Run anyway") instructions for unsigned Windows installers. macOS build is unsigned beta.
+        run: |
+          found="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name == env.GITHUB_REF_NAME) | "\(.id) draft=\(.draft)"')"
+          if [ -z "$found" ]; then
+            id="$(gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$GITHUB_REF_NAME" -f name="TokenTally $GITHUB_REF_NAME" -f body="$NOTES" -F draft=true --jq .id)"
+          elif [[ "$found" =~ ^([0-9]+)\ draft=true$ ]]; then
+            id="${BASH_REMATCH[1]}"
+          else
+            echo "::error::Expected no release or one draft for $GITHUB_REF_NAME, found: $found"
+            exit 1
+          fi
+          echo "release_id=$id" >> "$GITHUB_OUTPUT"
+
+  release-tauri:
+    name: Build Tauri (${{ matrix.label }})
+    needs: [create-release]
     permissions:
       contents: write
     strategy:
@@ -137,9 +171,10 @@ jobs:
           - platform: windows-latest
             label: Windows
             args: ''
+          # tauri.conf.json lists only Windows bundle types
           - platform: macos-latest
             label: macOS (beta)
-            args: ''
+            args: --bundles dmg
     runs-on: ${{ matrix.platform }}
     steps:
       - name: Checkout repository
@@ -165,30 +200,23 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Verify tag matches package versions
-        run: node scripts/bump-version.mjs --check --tag "${GITHUB_REF_NAME}"
-
-      - name: Build & attach installers to draft release
-        uses: tauri-apps/tauri-action@v0
+      - name: Build & attach installers to the draft release
+        uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           projectPath: apps/widget
-          tagName: ${{ github.ref_name }}
-          releaseName: TokenTally ${{ github.ref_name }}
-          releaseBody: See README.md for SmartScreen ("Run anyway") instructions for unsigned Windows installers. macOS build is unsigned beta.
-          releaseDraft: true
-          prerelease: false
+          releaseId: ${{ needs.create-release.outputs.release_id }}
           args: ${{ matrix.args }}
 
   checksums:
     name: Upload SHA256 Checksums
     needs: [release-tauri]
-    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      # an unmatched glob stays literal, so a missing installer type fails here
       - name: Generate and upload SHA256SUMS.txt
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -197,5 +225,5 @@ jobs:
         run: |
           mkdir -p artifacts
           gh release download "$TAG" --repo "$REPO" --dir artifacts --pattern '*.msi' --pattern '*.exe' --pattern '*.dmg'
-          (cd artifacts && sha256sum * > SHA256SUMS.txt)
+          (cd artifacts && sha256sum -- *.msi *.exe *.dmg > SHA256SUMS.txt)
           gh release upload "$TAG" artifacts/SHA256SUMS.txt --repo "$REPO" --clobber
