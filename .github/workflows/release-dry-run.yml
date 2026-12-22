@@ -1,0 +1,121 @@
+name: Release dry run
+
+# Builds everything a release would ship, and publishes nothing.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  npm:
+    name: npm publish --dry-run
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check version consistency
+        run: node scripts/bump-version.mjs --check
+
+      - name: Build packages
+        run: pnpm -r build
+
+      # npm refuses this once the current version is on npm, so bump the version first
+      - name: Dry-run the npm publish
+        run: |
+          npm --version
+          npm publish ./packages/cli --dry-run --access public
+
+  installers:
+    name: Build installers (${{ matrix.label }})
+    runs-on: ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            label: Windows
+            args: ''
+          - platform: macos-latest
+            label: macOS
+            args: --bundles dmg
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: apps/widget/src-tauri
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # without tagName, releaseName or releaseId the action only builds
+      - name: Build installers
+        uses: tauri-apps/tauri-action@v1
+        with:
+          projectPath: apps/widget
+          args: ${{ matrix.args }}
+
+      - name: Upload installers
+        uses: actions/upload-artifact@v7
+        with:
+          name: installers-${{ matrix.label }}
+          if-no-files-found: error
+          path: |
+            apps/widget/src-tauri/target/release/bundle/msi/*.msi
+            apps/widget/src-tauri/target/release/bundle/nsis/*.exe
+            apps/widget/src-tauri/target/release/bundle/dmg/*.dmg
+
+  checksums:
+    name: SHA256 checksums
+    needs: [installers]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download installers
+        uses: actions/download-artifact@v8
+        with:
+          pattern: installers-*
+          path: downloads
+
+      # an unmatched glob stays literal, so a missing installer type fails here
+      - name: Generate SHA256SUMS.txt
+        run: |
+          mkdir release
+          find downloads -type f -exec mv -t release {} +
+          cd release
+          sha256sum -- *.msi *.exe *.dmg > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload installers with checksums
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-files
+          if-no-files-found: error
+          path: release
