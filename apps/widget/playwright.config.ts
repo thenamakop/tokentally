@@ -12,7 +12,8 @@ export default defineConfig({
     trace: 'on-first-retry',
   },
   webServer: {
-    command: 'npx --no-install vite --port 1420 --strictPort',
+    // not npx: on Windows with Node 24 its vite.cmd shim looked for vite in the wrong folder
+    command: 'node node_modules/vite/bin/vite.js --port 1420 --strictPort',
     env: { VITE_MOCK: '1' },
     port: 1420,
     reuseExistingServer: !process.env.CI,

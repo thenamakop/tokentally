@@ -11,12 +11,16 @@ const baseUrl = `http://localhost:${port}`;
 
 fs.mkdirSync(outDir, { recursive: true });
 
-const server = spawn('npx', ['--no-install', 'vite', '--port', String(port), '--strictPort'], {
-  cwd: __dirname,
-  env: { ...process.env, VITE_MOCK: '1' },
-  shell: true,
-  stdio: 'pipe',
-});
+const server = spawn(
+  'node',
+  ['node_modules/vite/bin/vite.js', '--port', String(port), '--strictPort'],
+  {
+    cwd: __dirname,
+    env: { ...process.env, VITE_MOCK: '1' },
+    shell: true,
+    stdio: 'pipe',
+  }
+);
 
 const waitForServer = async () => {
   for (let i = 0; i < 40; i++) {
