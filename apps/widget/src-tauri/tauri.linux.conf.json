@@ -4,6 +4,7 @@
     "windows": [
       {
         "label": "popover",
+        "create": false,
         "url": "index.html?view=popover",
         "width": 380,
         "height": 720,
@@ -21,6 +22,7 @@
       },
       {
         "label": "pill",
+        "create": false,
         "url": "index.html?view=pill",
         "width": 320,
         "height": 48,

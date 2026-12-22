@@ -1,11 +1,12 @@
 use crate::settings::Settings;
 use crate::state::WidgetSnapshot;
+use crate::windows;
 use chrono::{DateTime, Local, Utc};
 use tauri::{
     image::Image,
     menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    AppHandle, LogicalSize, Manager, PhysicalPosition, Wry,
+    AppHandle, LogicalSize, Manager, PhysicalPosition, WebviewWindow, Wry,
 };
 use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_positioner::{Position, WindowExt};
@@ -177,12 +178,11 @@ pub fn popover_fit(
     )
 }
 
-pub fn toggle_popover(app: &AppHandle) {
-    let Some(win) = app.get_webview_window("popover") else {
-        return;
-    };
+/// Runs on the window worker (windows.rs), never straight from a tray handler or command.
+pub fn toggle_popover(win: &WebviewWindow) {
     if win.is_visible().unwrap_or(false) {
         let _ = win.hide();
+        windows::send(win.app_handle(), windows::Job::PopoverHidden);
         return;
     }
     // the positioner anchors above the tray but never clamps: size to the tray's monitor, then clamp
@@ -255,7 +255,7 @@ pub fn setup_tray(
         .show_menu_on_left_click(false)
         .on_menu_event(move |app, event| match event.id.as_ref() {
             "open" => {
-                toggle_popover(app);
+                windows::send(app, windows::Job::TogglePopover);
             }
             "show_pill" => {
                 on_toggle_pill(app);
@@ -280,7 +280,7 @@ pub fn setup_tray(
                 ..
             } = event
             {
-                toggle_popover(tray.app_handle());
+                windows::send(tray.app_handle(), windows::Job::TogglePopover);
             }
         })
         .build(app)?;

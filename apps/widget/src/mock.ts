@@ -165,3 +165,9 @@ export function getMockSnapshot(): WidgetSnapshot {
 
   return base;
 }
+
+/** Notes a call the browser can't carry out, on <html data-mock-calls>, for the e2e tests to read. */
+export function recordMockCall(name: string): void {
+  const data = document.documentElement.dataset;
+  data.mockCalls = data.mockCalls ? `${data.mockCalls} ${name}` : name;
+}

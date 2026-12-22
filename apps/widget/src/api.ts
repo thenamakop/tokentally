@@ -56,13 +56,33 @@ export async function fitPillWindow(pillWidth: number): Promise<void> {
 }
 
 export async function showPopover(): Promise<void> {
-  if (IS_MOCK) return;
+  if (IS_MOCK) {
+    const { recordMockCall } = await import('./mock');
+    recordMockCall('showPopover');
+    return;
+  }
   await invoke('show_popover');
+}
+
+/** Hands the mouse to the system, which moves the pill until the button is released. */
+export async function startPillDrag(): Promise<void> {
+  if (IS_MOCK) {
+    const { recordMockCall } = await import('./mock');
+    recordMockCall('startPillDrag');
+    return;
+  }
+  await getCurrentWindow().startDragging();
 }
 
 export async function hidePopover(): Promise<void> {
   if (IS_MOCK) return;
   await invoke('hide_popover');
+}
+
+/** Tells the app this window has rendered, so it can be shown without a see-through flash. */
+export async function windowReady(): Promise<void> {
+  if (IS_MOCK) return;
+  await invoke('window_ready');
 }
 
 export async function onSnapshotUpdated(

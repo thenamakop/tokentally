@@ -38,7 +38,7 @@ Most Claude Code limit trackers scrape sign-in credentials on disk and call an u
 - **Documented data first.** Plan limits come from Claude Code's status line `rate_limits` field; token history comes from read-only local JSONL transcripts. No credentials file is ever read.
 - **One local store, four surfaces.** `~/.tokentally/` keeps `tally`, the status line, the `AbovePrompt` band, and the desktop widget aligned on the same numbers.
 - **Usage beside limits.** Input, output, cache creation, cache read, API-equivalent value, and agent time sit right next to your 5-hour and 7-day bars.
-- **Native shell, no Electron.** Built with Tauri 2 on Windows WebView2. The installers are about 2.8 MB (MSI) and 2.1 MB (NSIS). When idle, the widget's process tree uses about 220 MB of private memory, or about 520 MB of working set, which counts pages shared between WebView2 processes more than once. Idle CPU measured 0%. See [docs/perf.md](docs/perf.md).
+- **Native shell, no Electron.** Built with Tauri 2 on Windows WebView2. The installers are about 2.9 MB (MSI) and 2.1 MB (NSIS). When idle with the pill off, the widget uses about 25 MB of working set after a fresh start and 42 MB once the popover has been opened and closed (13 MB and 17 MB of private memory). With the pill on, its process tree uses about 188 MB of private memory, or about 442 MB of working set, which counts pages shared between WebView2 processes more than once. Idle CPU measured 0%. See [docs/perf.md](docs/perf.md).
 
 ## How It Works
 

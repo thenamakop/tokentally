@@ -189,6 +189,28 @@ test.describe('TokenTally Widget', () => {
     await expect.poll(saved).toEqual([1]);
   });
 
+  test('a press on the pill is a click unless the mouse moves, then it is a drag', async ({
+    page,
+  }) => {
+    await page.goto('/?view=pill&mock=design');
+    // Tauri starts a drag on every press on such an element, so the click would never arrive
+    await expect(page.locator('[data-tauri-drag-region]')).toHaveCount(0);
+    const calls = () => page.locator('html').getAttribute('data-mock-calls');
+    const box = (await page.getByTestId('pill').boundingBox()) as { x: number; y: number };
+    const press = async (dx: number) => {
+      await page.mouse.move(box.x + 60, box.y + 20);
+      await page.mouse.down();
+      await page.mouse.move(box.x + 60 + dx, box.y + 20, { steps: 4 });
+      await page.mouse.up();
+    };
+    await press(0);
+    await expect.poll(calls).toBe('showPopover');
+    await press(3); // a shaky hand
+    await expect.poll(calls).toBe('showPopover showPopover');
+    await press(40);
+    await expect.poll(calls).toBe('showPopover showPopover startPillDrag');
+  });
+
   test('settings stay in sync between the popover and the pill', async ({ page, context }) => {
     await page.goto('/?view=popover&mock=warn');
     const pill = await context.newPage();

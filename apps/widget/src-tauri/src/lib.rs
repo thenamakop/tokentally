@@ -3,5 +3,6 @@ pub mod state;
 pub mod settings;
 pub mod tray;
 pub mod watcher;
+pub mod windows;
 pub mod transcripts;
 pub mod notify_alerts;

@@ -7,8 +7,10 @@ import {
   onSnapshotUpdated,
   refreshNow,
   showPopover,
+  startPillDrag,
   togglePill,
   updateSettings,
+  windowReady,
 } from './api';
 import {
   LimitRow,
@@ -58,6 +60,11 @@ export default function App() {
     };
   }, []);
 
+  const loaded = snapshot !== null && settings !== null;
+  useEffect(() => {
+    if (loaded) void windowReady();
+  }, [loaded]);
+
   if (!snapshot || !settings) return null;
 
   const nowSec = Math.floor(nowMs / 1000);
@@ -74,16 +81,23 @@ export default function App() {
         data-theme={settings.theme}
         data-testid="pill-root"
         className="pill-wrap"
-        data-tauri-drag-region
-        onPointerDown={(e) => {
+        // not data-tauri-drag-region: it starts a drag on every press, the system then takes the
+        // mouse, and the release that makes a click never gets here
+        // and mouse, not pointer, events: a drag swallows the release, so the next pointerdown can go missing
+        onMouseDown={(e) => {
+          if (e.button !== 0) return;
           pointerDownPos.current = { x: e.clientX, y: e.clientY };
         }}
-        onPointerUp={(e) => {
+        onMouseMove={(e) => {
+          if (!(e.buttons & 1)) pointerDownPos.current = null; // released outside the window
           const down = pointerDownPos.current;
+          if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) < 5) return;
           pointerDownPos.current = null;
-          if (!down) return;
-          const dist = Math.hypot(e.clientX - down.x, e.clientY - down.y);
-          if (dist < 5) void showPopover();
+          void startPillDrag();
+        }}
+        onMouseUp={() => {
+          if (pointerDownPos.current) void showPopover();
+          pointerDownPos.current = null;
         }}
       >
         <Pill snapshot={snapshot} settings={settings} nowSec={nowSec} />

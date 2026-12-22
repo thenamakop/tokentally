@@ -667,11 +667,6 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-/* children ignore the pointer so presses land on the drag region itself */
-.pill > * {
-  pointer-events: none;
-}
-
 .pill-win {
   display: flex;
   align-items: center;

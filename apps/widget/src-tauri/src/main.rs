@@ -2,9 +2,9 @@
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
-use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
-use tokentally_widget::{notify_alerts, settings, state, transcripts, tray, watcher};
+use tokentally_widget::{notify_alerts, settings, state, transcripts, tray, watcher, windows};
 
 struct SharedState {
     data_dir: PathBuf,
@@ -42,43 +42,6 @@ fn perform_refresh(app: &AppHandle, shared: &AppState, force_rescan: bool) -> st
     snap
 }
 
-/// Windows 11 outlines every top-level window along its rectangle, in the accent colour when
-/// "show accent colour on title bars and window borders" is on. Both windows draw their own edge.
-#[cfg(windows)]
-fn hide_system_border(win: &tauri::WebviewWindow) {
-    use std::ffi::c_void;
-    #[link(name = "dwmapi")]
-    extern "system" {
-        fn DwmSetWindowAttribute(hwnd: *mut c_void, attr: u32, value: *const c_void, size: u32) -> i32;
-    }
-    const DWMWA_BORDER_COLOR: u32 = 34;
-    const DWMWA_COLOR_NONE: u32 = 0xFFFF_FFFE;
-    if let Ok(hwnd) = win.hwnd() {
-        // Windows 10 has no such attribute and returns an error, which is fine: it draws no outline
-        unsafe {
-            DwmSetWindowAttribute(
-                hwnd.0,
-                DWMWA_BORDER_COLOR,
-                &DWMWA_COLOR_NONE as *const u32 as *const c_void,
-                std::mem::size_of::<u32>() as u32,
-            );
-        }
-    }
-}
-
-fn apply_pill_visibility(app: &AppHandle, st: &settings::Settings) {
-    if let Some(pill) = app.get_webview_window("pill") {
-        if st.show_pill {
-            if let (Some(x), Some(y)) = (st.pill_x, st.pill_y) {
-                let _ = pill.set_position(PhysicalPosition::new(x, y));
-            }
-            let _ = pill.show();
-        } else {
-            let _ = pill.hide();
-        }
-    }
-}
-
 /// The one way to change a setting: saves it, then updates the pill, the tray ticks and both windows,
 /// so none of them keeps an old copy and saves it back later.
 fn change_settings(
@@ -86,7 +49,6 @@ fn change_settings(
     shared: &AppState,
     change: impl FnOnce(&mut settings::Settings),
 ) -> Result<settings::Settings, String> {
-    // the lock must be free before touching windows: moving the pill fires Moved, which takes it
     let updated = {
         let mut st = shared.0.lock().map_err(|e| e.to_string())?;
         let mut next = st.settings.clone();
@@ -95,7 +57,7 @@ fn change_settings(
         st.settings = next.clone();
         next
     };
-    apply_pill_visibility(app, &updated);
+    windows::send(app, windows::Job::Pill(updated.clone()));
     tray::sync_checks(app, &updated);
     let _ = app.emit("tokentally://settings", &updated);
     Ok(updated)
@@ -148,7 +110,7 @@ fn toggle_pill(app: AppHandle, state: tauri::State<'_, AppState>) -> Result<bool
 
 #[tauri::command]
 fn show_popover(app: AppHandle) -> Result<(), String> {
-    tray::toggle_popover(&app);
+    windows::send(&app, windows::Job::TogglePopover);
     Ok(())
 }
 
@@ -156,8 +118,14 @@ fn show_popover(app: AppHandle) -> Result<(), String> {
 fn hide_popover(app: AppHandle) -> Result<(), String> {
     if let Some(win) = app.get_webview_window("popover") {
         let _ = win.hide();
+        windows::send(&app, windows::Job::PopoverHidden);
     }
     Ok(())
+}
+
+#[tauri::command]
+fn window_ready(window: tauri::WebviewWindow) {
+    windows::page_ready(window.app_handle(), window.label());
 }
 
 #[tauri::command]
@@ -189,7 +157,7 @@ fn main() {
 
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
-            tray::toggle_popover(app);
+            windows::send(app, windows::Job::TogglePopover);
         }))
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_autostart::init(
@@ -200,11 +168,8 @@ fn main() {
         .manage(shared)
         .setup(move |app| {
             let handle = app.handle().clone();
-            #[cfg(windows)]
-            for win in handle.webview_windows().values() {
-                hide_system_border(win);
-            }
-            apply_pill_visibility(&handle, &loaded_settings);
+            windows::start_worker(&handle);
+            windows::send(&handle, windows::Job::Pill(loaded_settings.clone()));
 
             let pill_shared = setup_shared.clone();
             let refresh_shared = setup_shared.clone();
@@ -242,7 +207,11 @@ fn main() {
         .on_window_event(|window, event| {
             if window.label() == "popover" {
                 if let WindowEvent::Focused(false) = event {
-                    let _ = window.hide();
+                    // hiding it another way also takes its focus; that isn't a click elsewhere
+                    if window.is_visible().unwrap_or(false) {
+                        let _ = window.hide();
+                        windows::send(window.app_handle(), windows::Job::PopoverBlurred);
+                    }
                 }
             }
             if window.label() == "pill" {
@@ -266,8 +235,15 @@ fn main() {
             toggle_pill,
             show_popover,
             hide_popover,
+            window_ready,
             quit_app
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while running tauri application")
+        .run(|_app, event| {
+            // no window open is this app's normal state; only Quit, which passes a code, ends it
+            if let RunEvent::ExitRequested { code: None, api, .. } = event {
+                api.prevent_exit();
+            }
+        });
 }

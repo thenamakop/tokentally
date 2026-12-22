@@ -307,7 +307,7 @@ export function Pill({
     return () => observer.disconnect();
   }, []);
   return (
-    <div className="pill" data-testid="pill" data-tauri-drag-region ref={ref}>
+    <div className="pill" data-testid="pill" ref={ref}>
       <Mark size={20} />
       {wins.map(([label, pct, resetsAt]) => {
         const w = windowState(pct, resetsAt, nowSec);
