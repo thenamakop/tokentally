@@ -6,7 +6,7 @@
   "build": {
     "beforeDevCommand": "pnpm --filter widget dev",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "pnpm --filter widget build",
+    "beforeBuildCommand": "pnpm --filter widget... build",
     "frontendDist": "../dist"
   },
   "app": {
